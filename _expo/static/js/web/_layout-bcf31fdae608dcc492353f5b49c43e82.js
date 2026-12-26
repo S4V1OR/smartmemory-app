@@ -24,29 +24,17 @@ __d(function(g,r,_i,a,m,e,d){"use strict";var n,t=Object.create,o=Object.defineP
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, dependencyMap) {
   module.exports = Object.assign({
     "tabText": "EFtDwW_tabText",
-    "emptyTabBadge": "EFtDwW_emptyTabBadge",
-    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
-    "tabBadge": "EFtDwW_tabBadge",
     "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
     "navigationMenuRoot": "EFtDwW_navigationMenuRoot",
-    "tabContent": "EFtDwW_tabContent"
+    "tabBadge": "EFtDwW_tabBadge",
+    "emptyTabBadge": "EFtDwW_emptyTabBadge",
+    "tabContent": "EFtDwW_tabContent",
+    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger"
   }, {
     unstable_styles: {
       "tabText": {
         "$$css": true,
         "_": "EFtDwW_tabText"
-      },
-      "emptyTabBadge": {
-        "$$css": true,
-        "_": "EFtDwW_emptyTabBadge"
-      },
-      "navigationMenuTrigger": {
-        "$$css": true,
-        "_": "EFtDwW_navigationMenuTrigger"
-      },
-      "tabBadge": {
-        "$$css": true,
-        "_": "EFtDwW_tabBadge"
       },
       "nativeTabsContainer": {
         "$$css": true,
@@ -56,9 +44,21 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         "$$css": true,
         "_": "EFtDwW_navigationMenuRoot"
       },
+      "tabBadge": {
+        "$$css": true,
+        "_": "EFtDwW_tabBadge"
+      },
+      "emptyTabBadge": {
+        "$$css": true,
+        "_": "EFtDwW_emptyTabBadge"
+      },
       "tabContent": {
         "$$css": true,
         "_": "EFtDwW_tabContent"
+      },
+      "navigationMenuTrigger": {
+        "$$css": true,
+        "_": "EFtDwW_navigationMenuTrigger"
       }
     }
   }, {});
@@ -66,4 +66,4 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
 __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),(function(t,o){for(var c in o)Object.defineProperty(t,c,{enumerable:!0,get:Object.getOwnPropertyDescriptor(o,c).get})})(e,{get convertIconColorPropToObject(){return o.convertIconColorPropToObject},get convertLabelStylePropToObject(){return t.convertLabelStylePropToObject}});const t=r(d[0]),o=r(d[1])},997,[998,704]);
 __d(function(g,r,i,a,m,e,d){"use strict";function t(){const n=r(d[0]);return t=function(){return n},n}function n(n){return n?'object'==typeof n&&('default'in n||'selected'in n)?{default:n.default?t().StyleSheet.flatten(n.default):void 0,selected:n.selected?t().StyleSheet.flatten(n.selected):void 0}:{default:t().StyleSheet.flatten(n)}:{}}Object.defineProperty(e,"__esModule",{value:!0}),Object.defineProperty(e,"convertLabelStylePropToObject",{enumerable:!0,get:function(){return n}})},998,[15]);
 __d(function(g,r,i,a,m,e,d){"use strict";function t(){const n=r(d[0]);return t=function(){return n},n}Object.defineProperty(e,"__esModule",{value:!0}),(function(t,n){for(var o in n)Object.defineProperty(t,o,{enumerable:!0,get:Object.getOwnPropertyDescriptor(n,o).get})})(e,{get BottomAccessoryPlacementContext(){return n},get usePlacement(){return o}});const n=(0,t().createContext)(void 0),o=()=>{const o=(0,t().use)(n);if(!o)throw new Error('usePlacement can only be used within a <NativeTabs.BottomAccessory> component.');return o}},999,[12]);
-__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),_e.useWebShortcuts=function(n){const o=(0,e.c)(3);let u,s;o[0]!==n?(u=()=>{const e=document.createElement("style");e.textContent=`:focus-visible{outline:2px solid ${n};outline-offset:2px}[data-testid="manage-row"]>*,[data-testid="manage-row"]>*>*{touch-action:pan-y!important}`,document.head.appendChild(e);const t=c;return document.addEventListener("keydown",t),()=>{document.removeEventListener("keydown",t),e.remove()}},s=[n],o[0]=n,o[1]=u,o[2]=s):(u=o[1],s=o[2]);(0,t.useEffect)(u,s)};var e=r(d[0]),t=r(d[1]),n=r(d[2]);r(d[3]);var o=r(d[4]);function c(e){const t=(0,o.shortcutFor)(e);t&&(e.preventDefault(),"new"!==t&&"search"!==t||n.router.navigate("/"),(0,o.emitShortcut)(t))}},1000,[798,12,799,104,857]);
+__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),Object.defineProperty(_e,"SWIPE_SCROLL_CSS",{enumerable:!0,get:function(){return c}}),_e.useWebShortcuts=function(n){const o=(0,e.c)(3);let s,f;o[0]!==n?(s=()=>{const e=document.createElement("style");e.textContent=`:focus-visible{outline:2px solid ${n};outline-offset:2px}${c}`,document.head.appendChild(e);const t=u;return document.addEventListener("keydown",t),()=>{document.removeEventListener("keydown",t),e.remove()}},f=[n],o[0]=n,o[1]=s,o[2]=f):(s=o[1],f=o[2]);(0,t.useEffect)(s,f)};var e=r(d[0]),t=r(d[1]),n=r(d[2]);r(d[3]);var o=r(d[4]);const c=`${['swipe-card','manage-row','file-row'].map(e=>`[data-testid="${e}"]>*,[data-testid="${e}"]>*>*`).join(',')}{touch-action:pan-y!important}`;function u(e){const t=(0,o.shortcutFor)(e);t&&(e.preventDefault(),"new"!==t&&"search"!==t||n.router.navigate("/"),(0,o.emitShortcut)(t))}},1000,[798,12,799,104,857]);
