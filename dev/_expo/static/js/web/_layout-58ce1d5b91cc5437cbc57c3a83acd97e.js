@@ -23,15 +23,23 @@ __d(function(g,r,i,a,m,e,d){"use strict";var t,n=Object.create,o=Object.definePr
 __d(function(g,r,_i,a,m,e,d){"use strict";var n,t=Object.create,o=Object.defineProperty,u=Object.getOwnPropertyDescriptor,i=Object.getOwnPropertyNames,c=Object.getPrototypeOf,s=Object.prototype.hasOwnProperty,l=(n,t)=>o(n,"name",{value:t,configurable:!0}),f=(n,t,c,l)=>{if(t&&"object"==typeof t||"function"==typeof t)for(let f of i(t))s.call(n,f)||f===c||o(n,f,{get:()=>t[f],enumerable:!(l=u(t,f))||l.enumerable});return n},p=(n,u,i)=>(i=null!=n?t(c(n)):{},f(!u&&n&&n.__esModule?i:o(i,"default",{value:n,enumerable:!0}),n)),O={};((n,t)=>{for(var u in t)o(n,u,{get:t[u],enumerable:!0})})(O,{Presence:()=>b,Root:()=>b}),m.exports=(n=O,f(o({},"__esModule",{value:!0}),n));var N=p(r(d[0])),y=r(d[1]),v=p(r(d[0]));function M(n,t){return v.useReducer((n,o)=>t[n][o]??n,n)}l(M,"useStateMachine");var b=l(n=>{const{present:t,children:o}=n,u=E(t),i="function"==typeof o?o({present:u.isPresent}):N.Children.only(o),c=R(u.ref,P(i));return"function"==typeof o||u.isPresent?N.cloneElement(i,{ref:c}):null},"Presence");function E(n){const[t,o]=N.useState(),u=N.useRef(null),i=N.useRef(n),c=N.useRef("none"),s=N.useRef(void 0),f=n?"mounted":"unmounted",[p,O]=M(f,{mounted:{UNMOUNT:"unmounted",ANIMATION_OUT:"unmountSuspended"},unmountSuspended:{MOUNT:"mounted",ANIMATION_END:"unmounted"},unmounted:{MOUNT:"mounted"}});return N.useEffect(()=>{"mounted"===p?(c.current=s.current??A(u.current),s.current=void 0):c.current="none"},[p]),(0,y.useLayoutEffect)(()=>{const t=u.current,o=i.current;if(o!==n){const u=c.current,l=A(t);if(n)s.current=l,O("MOUNT");else if("none"===l||"none"===t?.display)O("UNMOUNT");else{O(o&&u!==l?"ANIMATION_OUT":"UNMOUNT")}i.current=n}},[n,O]),(0,y.useLayoutEffect)(()=>{if(t){let n;const o=t.ownerDocument.defaultView??window,s=l(c=>{const s=A(u.current).includes(CSS.escape(c.animationName));if(c.target===t&&s&&(O("ANIMATION_END"),!i.current)){const u=t.style.animationFillMode;t.style.animationFillMode="forwards",n=o.setTimeout(()=>{"forwards"===t.style.animationFillMode&&(t.style.animationFillMode=u)})}},"handleAnimationEnd"),f=l(n=>{n.target===t&&(c.current=A(u.current))},"handleAnimationStart");return t.addEventListener("animationstart",f),t.addEventListener("animationcancel",s),t.addEventListener("animationend",s),()=>{o.clearTimeout(n),t.removeEventListener("animationstart",f),t.removeEventListener("animationcancel",s),t.removeEventListener("animationend",s)}}O("ANIMATION_END")},[t,O]),{isPresent:["mounted","unmountSuspended"].includes(p),ref:N.useCallback(n=>{if(n){const t=getComputedStyle(n);u.current=t,s.current=A(t)}else u.current=null;o(n)},[])}}function T(n,t){if("function"==typeof n)return n(t);null!=n&&(n.current=t)}function R(...n){const t=N.useRef(n);return t.current=n,N.useCallback(n=>{const o=t.current;let u=!1;const i=o.map(t=>{const o=T(t,n);return u||"function"!=typeof o||(u=!0),o});if(u)return()=>{for(let n=0;n<i.length;n++){const t=i[n];"function"==typeof t?t():T(o[n],null)}}},[])}function A(n){return n?.animationName||"none"}function P(n){let t=Object.getOwnPropertyDescriptor(n.props,"ref")?.get,o=t&&"isReactWarning"in t&&t.isReactWarning;return o?n.ref:(t=Object.getOwnPropertyDescriptor(n,"ref")?.get,o=t&&"isReactWarning"in t&&t.isReactWarning,o?n.props.ref:n.props.ref||n.ref)}l(E,"usePresence"),l(T,"setRef"),l(R,"useStableComposedRefs"),l(A,"getAnimationName"),l(P,"getElementRef")},995,[12,987]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, dependencyMap) {
   module.exports = Object.assign({
+    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
+    "tabText": "EFtDwW_tabText",
     "tabContent": "EFtDwW_tabContent",
     "navigationMenuRoot": "EFtDwW_navigationMenuRoot",
     "tabBadge": "EFtDwW_tabBadge",
     "emptyTabBadge": "EFtDwW_emptyTabBadge",
-    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
-    "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
-    "tabText": "EFtDwW_tabText"
+    "nativeTabsContainer": "EFtDwW_nativeTabsContainer"
   }, {
     unstable_styles: {
+      "navigationMenuTrigger": {
+        "$$css": true,
+        "_": "EFtDwW_navigationMenuTrigger"
+      },
+      "tabText": {
+        "$$css": true,
+        "_": "EFtDwW_tabText"
+      },
       "tabContent": {
         "$$css": true,
         "_": "EFtDwW_tabContent"
@@ -48,17 +56,9 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         "$$css": true,
         "_": "EFtDwW_emptyTabBadge"
       },
-      "navigationMenuTrigger": {
-        "$$css": true,
-        "_": "EFtDwW_navigationMenuTrigger"
-      },
       "nativeTabsContainer": {
         "$$css": true,
         "_": "EFtDwW_nativeTabsContainer"
-      },
-      "tabText": {
-        "$$css": true,
-        "_": "EFtDwW_tabText"
       }
     }
   }, {});
@@ -66,4 +66,4 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
 __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,"__esModule",{value:!0}),(function(t,o){for(var c in o)Object.defineProperty(t,c,{enumerable:!0,get:Object.getOwnPropertyDescriptor(o,c).get})})(e,{get convertIconColorPropToObject(){return o.convertIconColorPropToObject},get convertLabelStylePropToObject(){return t.convertLabelStylePropToObject}});const t=r(d[0]),o=r(d[1])},997,[998,704]);
 __d(function(g,r,i,a,m,e,d){"use strict";function t(){const n=r(d[0]);return t=function(){return n},n}function n(n){return n?'object'==typeof n&&('default'in n||'selected'in n)?{default:n.default?t().StyleSheet.flatten(n.default):void 0,selected:n.selected?t().StyleSheet.flatten(n.selected):void 0}:{default:t().StyleSheet.flatten(n)}:{}}Object.defineProperty(e,"__esModule",{value:!0}),Object.defineProperty(e,"convertLabelStylePropToObject",{enumerable:!0,get:function(){return n}})},998,[15]);
 __d(function(g,r,i,a,m,e,d){"use strict";function t(){const n=r(d[0]);return t=function(){return n},n}Object.defineProperty(e,"__esModule",{value:!0}),(function(t,n){for(var o in n)Object.defineProperty(t,o,{enumerable:!0,get:Object.getOwnPropertyDescriptor(n,o).get})})(e,{get BottomAccessoryPlacementContext(){return n},get usePlacement(){return o}});const n=(0,t().createContext)(void 0),o=()=>{const o=(0,t().use)(n);if(!o)throw new Error('usePlacement can only be used within a <NativeTabs.BottomAccessory> component.');return o}},999,[12]);
-__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),_e.useWebShortcuts=function(n){const o=(0,e.c)(3);let u,s;o[0]!==n?(u=()=>{const e=document.createElement("style");e.textContent=`:focus-visible{outline:2px solid ${n};outline-offset:2px}[data-testid="manage-row"]>*,[data-testid="manage-row"]>*>*{touch-action:pan-y!important}`,document.head.appendChild(e);const t=c;return document.addEventListener("keydown",t),()=>{document.removeEventListener("keydown",t),e.remove()}},s=[n],o[0]=n,o[1]=u,o[2]=s):(u=o[1],s=o[2]);(0,t.useEffect)(u,s)};var e=r(d[0]),t=r(d[1]),n=r(d[2]);r(d[3]);var o=r(d[4]);function c(e){const t=(0,o.shortcutFor)(e);t&&(e.preventDefault(),"new"!==t&&"search"!==t||n.router.navigate("/"),(0,o.emitShortcut)(t))}},1000,[798,12,799,104,857]);
+__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),Object.defineProperty(_e,"SWIPE_SCROLL_CSS",{enumerable:!0,get:function(){return c}}),_e.useWebShortcuts=function(n){const o=(0,e.c)(3);let s,f;o[0]!==n?(s=()=>{const e=document.createElement("style");e.textContent=`:focus-visible{outline:2px solid ${n};outline-offset:2px}${c}`,document.head.appendChild(e);const t=u;return document.addEventListener("keydown",t),()=>{document.removeEventListener("keydown",t),e.remove()}},f=[n],o[0]=n,o[1]=s,o[2]=f):(s=o[1],f=o[2]);(0,t.useEffect)(s,f)};var e=r(d[0]),t=r(d[1]),n=r(d[2]);r(d[3]);var o=r(d[4]);const c=`${['swipe-card','manage-row','file-row'].map(e=>`[data-testid="${e}"]>*,[data-testid="${e}"]>*>*`).join(',')}{touch-action:pan-y!important}`;function u(e){const t=(0,o.shortcutFor)(e);t&&(e.preventDefault(),"new"!==t&&"search"!==t||n.router.navigate("/"),(0,o.emitShortcut)(t))}},1000,[798,12,799,104,857]);
