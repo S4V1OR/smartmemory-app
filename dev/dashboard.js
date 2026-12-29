@@ -30,6 +30,11 @@ const geld = (n) => `${Number(n).toLocaleString('de-DE', { minimumFractionDigits
 const prozent = (teil, ganz) => (Number(ganz) > 0 ? Math.round((100 * Number(teil)) / Number(ganz)) : 0);
 const groesse = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : `${zahl(Math.round(b / 1024 ** 2))} MB`);
 const kurz = (email) => String(email ?? '').split('@')[0] || 'Ohne Adresse';
+/** Wer nicht zugestimmt hat, kommt ohne Adresse vom Server und bekommt nur eine Nummer. */
+const mitNamen = (konten) => {
+  let n = 0;
+  return konten.map((k) => ({ ...k, name: k.consent ? kurz(k.email) : `Anonym ${(n += 1)}` }));
+};
 const liste = (namen) => (namen.length < 3 ? namen.join(' und ') : `${namen.slice(0, 2).join(', ')} und ${mehrzahl(namen.length - 2, 'weiteres Konto', 'weitere Konten')}`);
 const berlin = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(d);
 const tagDavor = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
@@ -58,26 +63,26 @@ const gesamt = (d, namen) => Object.keys(namen).map((event) => ({ event, name: n
 /** „Das fällt auf“: höchstens fünf Sätze aus festen Regeln, das Dringendste zuerst. */
 function funde(d) {
   const f = [];
-  const konten = d.testers;
+  const konten = mitNamen(d.testers);
   const mit = konten.filter((k) => k.consent);
   const gescheitert = d.jobs.filter((j) => j.status === 'failed').reduce((n, j) => n + j.count, 0);
   if (gescheitert) f.push({ ernst: true, bild: 'fehler', titel: `${mehrzahl(gescheitert, 'Eintrag wurde', 'Einträge wurden')} nicht aufbereitet.`, text: `Häufigster Grund: ${fehler(d).find((x) => x.failed)?.name ?? 'unbekannt'}.`, ziel: 'fehler' });
   const app = gesamt(d, APP_FEHLER).filter((x) => x.count > 0).sort((a, b) => b.count - a.count);
   if (app.length) f.push({ ernst: true, bild: 'fehler', titel: `In der App gab es ${mehrzahl(app.reduce((n, x) => n + x.count, 0), 'Fehler', 'Fehler')}.`, text: `Am häufigsten beim ${app[0].name}.`, ziel: 'fehler' });
   const knapp = konten.filter((k) => prozent(k.cost, k.cost_limit) >= 80);
-  if (knapp.length) f.push({ ernst: true, bild: 'kosten', titel: `${liste(knapp.map((k) => kurz(k.email)))} ${knapp.length === 1 ? 'hat' : 'haben'} das KI-Budget fast aufgebraucht.`, text: 'Danach bereitet die App bis Monatsende nichts mehr auf.', ziel: 'tester' });
+  if (knapp.length) f.push({ ernst: true, bild: 'kosten', titel: `${liste(knapp.map((k) => k.name))} ${knapp.length === 1 ? 'hat' : 'haben'} das KI-Budget fast aufgebraucht.`, text: 'Danach bereitet die App bis Monatsende nichts mehr auf.', ziel: 'tester' });
   if (d.costs.files >= 0.8 * GRENZE_DATEIEN || d.costs.database >= 0.8 * GRENZE_DATENBANK) f.push({ ernst: true, bild: 'kosten', titel: 'Der Speicher bei Supabase wird knapp.', text: `Dateien ${groesse(d.costs.files)} von 1 GB, Datenbank ${groesse(d.costs.database)} von 500 MB.`, ziel: 'kosten' });
   if (d.accounts.waiting) f.push({ bild: 'tester', titel: `${mehrzahl(d.accounts.waiting, 'Konto wartet', 'Konten warten')} auf die Freischaltung.`, text: 'Der Link dafür steht in der E-Mail an contact@smartmemory.app.', ziel: 'tester' });
   const nichts = mit.filter((k) => k.entries === 0);
-  if (nichts.length) f.push({ bild: 'tester', titel: `${liste(nichts.map((k) => kurz(k.email)))} ${nichts.length === 1 ? 'hat' : 'haben'} noch nichts Eigenes gespeichert.`, text: 'Frag nach, woran es liegt.', ziel: 'tester' });
+  if (nichts.length) f.push({ bild: 'tester', titel: `${liste(nichts.map((k) => k.name))} ${nichts.length === 1 ? 'hat' : 'haben'} noch nichts Eigenes gespeichert.`, text: 'Frag nach, woran es liegt.', ziel: 'tester' });
   const still = mit.filter((k) => k.entries > 0 && k.last && Date.parse(d.as_of) - Date.parse(k.last) >= 14 * 864e5);
-  if (still.length) f.push({ bild: 'tester', titel: `${liste(still.map((k) => kurz(k.email)))} ${still.length === 1 ? 'war' : 'waren'} seit zwei Wochen nicht mehr da.`, text: 'Vorher wurden eigene Einträge gespeichert.', ziel: 'tester' });
+  if (still.length) f.push({ bild: 'tester', titel: `${liste(still.map((k) => k.name))} ${still.length === 1 ? 'war' : 'waren'} seit zwei Wochen nicht mehr da.`, text: 'Vorher wurden eigene Einträge gespeichert.', ziel: 'tester' });
   const k = d.kpi;
   if (k.questions >= 5 && k.questions_empty / k.questions >= 0.2) f.push({ bild: 'suche', titel: `${k.questions_empty} von ${k.questions} Fragen fanden keinen passenden Eintrag.`, text: `Davor waren es ${k.questions_empty_before} von ${k.questions_before}.`, ziel: 'fehler' });
   const ungenutzt = d.accounts.consented >= 3 ? gesamt(d, FUNKTIONEN).filter((x) => x.users === 0 && x.event !== 'offline').map((x) => x.name) : [];
   if (ungenutzt.length) f.push({ bild: 'funktionen', titel: `${ungenutzt.slice(0, 3).join(', ')}: von niemandem benutzt.`, text: 'Vielleicht sind sie schwer zu finden.', ziel: 'funktionen' });
   const ohne = d.accounts.total - d.accounts.consented;
-  if (ohne) f.push({ bild: 'tester', titel: `${ohne} von ${mehrzahl(d.accounts.total, 'Konto hat', 'Konten haben')} der Auswertung nicht zugestimmt.`, text: 'Von ihnen siehst du nur Budget, Speicher und Fehler.', ziel: 'tester' });
+  if (ohne) f.push({ bild: 'tester', titel: `${ohne} von ${mehrzahl(d.accounts.total, 'Konto hat', 'Konten haben')} der Auswertung nicht zugestimmt.`, text: 'Sie erscheinen anonym, nur mit Budget, Speicher und Fehlern.', ziel: 'tester' });
   return f.slice(0, 5);
 }
 
@@ -358,9 +363,9 @@ function start(document, fenster) {
       const heute = berlin(new Date(d.as_of));
       const letzte = Array.from({ length: 14 }, (_, i) => tagDavor(heute, 13 - i));
       return [
-        karte('', mehrzahl(d.accounts.total, 'Konto', 'Konten'), 'Aktivität der letzten 14 Tage, Budget im laufenden Monat', d.testers.length ? tabelle(['Konto', 'Aktiv', 'Einträge', 'Fragen', 'KI-Budget', 'Video-Credits', 'Speicher', 'Zuletzt'], d.testers.map((t) => {
+        karte('', mehrzahl(d.accounts.total, 'Konto', 'Konten'), 'Aktivität der letzten 14 Tage, Budget im laufenden Monat', d.testers.length ? tabelle(['Konto', 'Aktiv', 'Einträge', 'Fragen', 'KI-Budget', 'Video-Credits', 'Speicher', 'Zuletzt'], mitNamen(d.testers).map((t) => {
           return [
-            [h('b', { title: t.email }, t.email ?? 'Ohne Adresse'), h('small', null, t.consent ? t.platforms.map((p) => NAMEN[p]).join(', ') || 'Plattform noch unbekannt' : t.approved ? 'Keine Zustimmung zur Auswertung' : 'Wartet auf die Freischaltung')],
+            [h('b', null, t.consent ? (t.email ?? t.name) : t.name), h('small', null, t.consent ? t.platforms.map((p) => NAMEN[p]).join(', ') || 'Plattform noch unbekannt' : t.approved ? 'Keine Zustimmung zur Auswertung' : 'Wartet auf die Freischaltung')],
             t.consent ? h('div', { class: 'tage', role: 'img', 'aria-label': `An ${t.days.length} von 14 Tagen aktiv` }, letzte.map((x) => h('i', { class: t.days.includes(x) ? 'an' : null, title: datum(x) }))) : '–',
             t.consent ? zahl(t.entries) : '–', t.consent ? zahl(t.questions) : '–',
             `${prozent(t.cost, t.cost_limit)} % von ${geld(t.cost_limit)}`.replaceAll(' ', '\u00a0'), `${zahl(t.credits)} von ${zahl(t.credit_limit)}`, groesse(t.storage).replace(' ', '\u00a0'),
