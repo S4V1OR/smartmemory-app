@@ -2,89 +2,8 @@
 // Alles aus der Datenbank kommt über textContent in die Seite, nie als HTML.
 'use strict';
 
-const NAMEN = { ios: 'iPhone', android: 'Android', web: 'Web-App' };
-const PLATTFORMEN = ['ios', 'android', 'web'];
-const FUNKTIONEN = {
-  open: 'App geöffnet', view: 'Eintrag geöffnet', add: 'Eintrag angelegt', share_in: 'Teilen-Menü', search: 'Suche', filter: 'Filter', collection: 'Sammlungen',
-  ask: 'Fragen', graph: 'Netz', remind: 'Erinnerungen', cleanup: 'Aufräumen', share_tag: 'Tag teilen', import: 'Import', offline: 'Ohne Internet',
-};
-const APP_FEHLER = { error_upload: 'Hochladen', error_load: 'Laden' };
-const AUFGABEN = { tagging: 'Titel, Text und Tags', ocr: 'Bilder und Dokumente lesen', embedding: 'Suche nach Bedeutung', answer: 'Fragen beantworten', transcription: 'Video-Transkripte' };
-const ARTEN = { text: 'Texte', link: 'Links', file: 'Dateien', photo: 'Fotos', voice: 'Sprachnotizen', reel: 'Videos' };
-const GRUENDE = {
-  AI_FAILED: 'KI hat nicht geantwortet', AI_INVALID: 'KI-Antwort war unbrauchbar', EMBED_FAILED: 'Suche nach Bedeutung fehlt', TIMEOUT: 'Hat zu lange gedauert',
-  VIDEO_FAILED: 'Video ließ sich nicht auswerten', VIDEO_CONFIG: 'Videodienst nicht eingerichtet', VIDEO_NOT_CONFIGURED: 'Videodienst nicht eingerichtet',
-  VIDEO_QUOTA: 'Video-Kontingent aufgebraucht', VIDEO_TOO_BIG: 'Video zu groß für die KI', AUDIO_LATER: 'Audio wird noch nicht ausgewertet',
-  UNREADABLE: 'Datei nicht lesbar', UNREACHABLE: 'Webseite nicht erreichbar', NOTE_ONLY: 'Webseite nicht erreichbar, nur Notiz ausgewertet', NEEDS_BROWSER: 'Webseite verlangt eine Anmeldung',
-  LIMIT: 'KI-Monatslimit erreicht',
-};
-// Vom Nutzer so gewollt, kein Fehler
-const KEIN_FEHLER = ['TRANSCRIPT_SKIPPED', 'EMPTY', 'DEFERRED'];
-// Free-Tarif von Supabase (docs/LIMITS.md)
-const GRENZE_DATEIEN = 1024 ** 3;
-const GRENZE_DATENBANK = 500 * 1024 ** 2;
-
-const mehrzahl = (n, eins, viele) => `${zahl(n)} ${n === 1 ? eins : viele}`;
-const zahl = (n) => Number(n).toLocaleString('de-DE');
-const geld = (n) => `${Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
-const prozent = (teil, ganz) => (Number(ganz) > 0 ? Math.round((100 * Number(teil)) / Number(ganz)) : 0);
-const groesse = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : `${zahl(Math.round(b / 1024 ** 2))} MB`);
-const kurz = (email) => String(email ?? '').split('@')[0] || 'Ohne Adresse';
-/** Wer nicht zugestimmt hat, kommt ohne Adresse vom Server und bekommt nur eine Nummer. */
-const mitNamen = (konten) => {
-  let n = 0;
-  return konten.map((k) => ({ ...k, name: k.consent ? kurz(k.email) : `Anonym ${(n += 1)}` }));
-};
-const liste = (namen) => (namen.length < 3 ? namen.join(' und ') : `${namen.slice(0, 2).join(', ')} und ${mehrzahl(namen.length - 2, 'weiteres Konto', 'weitere Konten')}`);
-const berlin = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(d);
-const tagDavor = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
-const datum = (tag) => new Date(`${tag}T00:00:00Z`).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-
-function vorTagen(iso, jetzt) {
-  const n = Math.round((Date.parse(berlin(new Date(jetzt))) - Date.parse(berlin(new Date(iso)))) / 864e5);
-  return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`;
-}
-
-function vergleich(jetzt, davor) {
-  const d = jetzt - davor;
-  return d === 0 ? 'so viele wie davor' : `${zahl(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'} als davor`;
-}
-
-/** Fehler und Grenzen nach Grund. Gewolltes (kein Transkript, leerer Eintrag) zählt nicht. */
-function fehler(d) {
-  return d.jobs
-    .map((j) => ({ ...j, code: j.status === 'limit' && !j.code ? 'LIMIT' : j.code }))
-    .filter((j) => !KEIN_FEHLER.includes(j.code))
-    .map((j) => ({ name: GRUENDE[j.code] ?? j.code ?? 'Unbekannter Grund', count: j.count, users: j.users, failed: j.status === 'failed' }));
-}
-
-const gesamt = (d, namen) => Object.keys(namen).map((event) => ({ event, name: namen[event], users: 0, count: 0, ...d.features.find((f) => f.event === event && f.platform === null) }));
-
-/** „Das fällt auf“: höchstens fünf Sätze aus festen Regeln, das Dringendste zuerst. */
-function funde(d) {
-  const f = [];
-  const konten = mitNamen(d.testers);
-  const mit = konten.filter((k) => k.consent);
-  const gescheitert = d.jobs.filter((j) => j.status === 'failed').reduce((n, j) => n + j.count, 0);
-  if (gescheitert) f.push({ ernst: true, bild: 'fehler', titel: `${mehrzahl(gescheitert, 'Eintrag wurde', 'Einträge wurden')} nicht aufbereitet.`, text: `Häufigster Grund: ${fehler(d).find((x) => x.failed)?.name ?? 'unbekannt'}.`, ziel: 'fehler' });
-  const app = gesamt(d, APP_FEHLER).filter((x) => x.count > 0).sort((a, b) => b.count - a.count);
-  if (app.length) f.push({ ernst: true, bild: 'fehler', titel: `In der App gab es ${mehrzahl(app.reduce((n, x) => n + x.count, 0), 'Fehler', 'Fehler')}.`, text: `Am häufigsten beim ${app[0].name}.`, ziel: 'fehler' });
-  const knapp = konten.filter((k) => prozent(k.cost, k.cost_limit) >= 80);
-  if (knapp.length) f.push({ ernst: true, bild: 'kosten', titel: `${liste(knapp.map((k) => k.name))} ${knapp.length === 1 ? 'hat' : 'haben'} das KI-Budget fast aufgebraucht.`, text: 'Danach bereitet die App bis Monatsende nichts mehr auf.', ziel: 'tester' });
-  if (d.costs.files >= 0.8 * GRENZE_DATEIEN || d.costs.database >= 0.8 * GRENZE_DATENBANK) f.push({ ernst: true, bild: 'kosten', titel: 'Der Speicher bei Supabase wird knapp.', text: `Dateien ${groesse(d.costs.files)} von 1 GB, Datenbank ${groesse(d.costs.database)} von 500 MB.`, ziel: 'kosten' });
-  if (d.accounts.waiting) f.push({ bild: 'tester', titel: `${mehrzahl(d.accounts.waiting, 'Konto wartet', 'Konten warten')} auf die Freischaltung.`, text: 'Der Link dafür steht in der E-Mail an contact@smartmemory.app.', ziel: 'tester' });
-  const nichts = mit.filter((k) => k.entries === 0);
-  if (nichts.length) f.push({ bild: 'tester', titel: `${liste(nichts.map((k) => k.name))} ${nichts.length === 1 ? 'hat' : 'haben'} noch nichts Eigenes gespeichert.`, text: 'Frag nach, woran es liegt.', ziel: 'tester' });
-  const still = mit.filter((k) => k.entries > 0 && k.last && Date.parse(d.as_of) - Date.parse(k.last) >= 14 * 864e5);
-  if (still.length) f.push({ bild: 'tester', titel: `${liste(still.map((k) => k.name))} ${still.length === 1 ? 'war' : 'waren'} seit zwei Wochen nicht mehr da.`, text: 'Vorher wurden eigene Einträge gespeichert.', ziel: 'tester' });
-  const k = d.kpi;
-  if (k.questions >= 5 && k.questions_empty / k.questions >= 0.2) f.push({ bild: 'suche', titel: `${k.questions_empty} von ${k.questions} Fragen fanden keinen passenden Eintrag.`, text: `Davor waren es ${k.questions_empty_before} von ${k.questions_before}.`, ziel: 'fehler' });
-  const ungenutzt = d.accounts.consented >= 3 ? gesamt(d, FUNKTIONEN).filter((x) => x.users === 0 && x.event !== 'offline').map((x) => x.name) : [];
-  if (ungenutzt.length) f.push({ bild: 'funktionen', titel: `${ungenutzt.slice(0, 3).join(', ')}: von niemandem benutzt.`, text: 'Vielleicht sind sie schwer zu finden.', ziel: 'funktionen' });
-  const ohne = d.accounts.total - d.accounts.consented;
-  if (ohne) f.push({ bild: 'tester', titel: `${ohne} von ${mehrzahl(d.accounts.total, 'Konto hat', 'Konten haben')} der Auswertung nicht zugestimmt.`, text: 'Sie erscheinen anonym, nur mit Budget, Speicher und Fehlern.', ziel: 'tester' });
-  return f.slice(0, 5);
-}
+/* global Regeln */
+const { NAMEN, PLATTFORMEN, FUNKTIONEN, APP_FEHLER, AUFGABEN, ARTEN, GRENZE_DATEIEN, GRENZE_DATENBANK, mehrzahl, zahl, geld, prozent, groesse, mitNamen, namenZu, staende, berlin, tagDavor, datum, vorTagen, vergleich, fehler, gesamt, funde } = typeof module !== 'undefined' ? require('./dashboard-regeln.js') : Regeln;
 
 /** Schreibt die Sitzung fort: Ein abgelaufener Zugang wird einmal erneuert, danach heißt es neu anmelden. */
 function zugang({ projekt, schluessel, speicher, holen }) {
@@ -105,7 +24,25 @@ function zugang({ projekt, schluessel, speicher, holen }) {
     return { status: r.status, daten: await r.json().catch(() => null) };
   };
   const fehlt = (code) => Object.assign(new Error(code), { code });
-  const zahlen = (token, tage, mitMir) => senden('/rest/v1/rpc/admin_dashboard', { p_days: tage, p_with_me: mitMir }, token);
+  async function rufen(name, angaben) {
+    const s = lesen();
+    if (!s?.refresh) throw fehlt('ABGEMELDET');
+    let r = await senden(`/rest/v1/rpc/${name}`, angaben, s.access);
+    if (r.status === 401) {
+      const neu = await senden('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh });
+      if (neu.status >= 500 || neu.status === 429) throw fehlt('FEHLER');
+      if (neu.status !== 200 || !neu.daten?.access_token) {
+        speicher.removeItem('dashboard');
+        throw fehlt('ABGEMELDET');
+      }
+      merken(neu.daten);
+      r = await senden(`/rest/v1/rpc/${name}`, angaben, neu.daten.access_token);
+    }
+    if (r.status === 403) throw fehlt('KEIN_ZUGRIFF');
+    if (r.status !== 200 && r.status !== 204) throw fehlt(r.status === 400 ? 'UNGUELTIG' : 'FEHLER');
+    if (name === 'admin_dashboard' && !r.daten) throw fehlt('FEHLER');
+    return r.daten;
+  }
 
   return {
     angemeldet: () => !!lesen()?.refresh,
@@ -126,24 +63,8 @@ function zugang({ projekt, schluessel, speicher, holen }) {
       if (r.status !== 200 || !r.daten?.access_token) throw fehlt(r.status >= 500 ? 'FEHLER' : 'FALSCH');
       merken(r.daten);
     },
-    async laden(tage, mitMir) {
-      const s = lesen();
-      if (!s?.refresh) throw fehlt('ABGEMELDET');
-      let r = await zahlen(s.access, tage, mitMir);
-      if (r.status === 401) {
-        const neu = await senden('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh });
-        if (neu.status >= 500 || neu.status === 429) throw fehlt('FEHLER');
-        if (neu.status !== 200 || !neu.daten?.access_token) {
-          speicher.removeItem('dashboard');
-          throw fehlt('ABGEMELDET');
-        }
-        merken(neu.daten);
-        r = await zahlen(neu.daten.access_token, tage, mitMir);
-      }
-      if (r.status === 403) throw fehlt('KEIN_ZUGRIFF');
-      if (r.status !== 200 || !r.daten) throw fehlt('FEHLER');
-      return r.daten;
-    },
+    laden: (tage, mitMir) => rufen('admin_dashboard', { p_days: tage, p_with_me: mitMir }),
+    tun: (name, angaben) => rufen(name, angaben),
   };
 }
 
@@ -170,7 +91,7 @@ function start(document, fenster) {
     suche: ['M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0M20 20l-4.500-4.500'],
   };
   const bild = (name) => s('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, WEGE[name].map((d) => s('path', { d })));
-  const BEREICHE = { ueberblick: 'Überblick', tester: 'Tester', funktionen: 'Funktionen', fehler: 'Fehler', kosten: 'Kosten' };
+  const BEREICHE = { ueberblick: 'Überblick', tester: 'Tester', funktionen: 'Funktionen', fehler: 'Qualität', kosten: 'Kosten' };
 
   const seite = document.getElementById('seite');
   const wurzel = document.documentElement.dataset;
@@ -180,8 +101,9 @@ function start(document, fenster) {
   let daten = null;
   let lauf = 0;
   let problem = false;
+  let erledigt = '';
 
-  const FEHLERTEXT = { ZU_OFT: 'Zu viele Versuche. Warte bitte eine Minute.', FALSCH: 'Der Code stimmt nicht oder ist abgelaufen.', FEHLER: 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.' };
+  const FEHLERTEXT = { ZU_OFT: 'Zu viele Versuche. Warte bitte eine Minute.', UNGUELTIG: 'Das ließ sich nicht speichern. Prüfe deine Angaben.', FALSCH: 'Der Code stimmt nicht oder ist abgelaufen.', FEHLER: 'Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.' };
   const fehlertext = (e) => FEHLERTEXT[e?.code] ?? FEHLERTEXT.FEHLER;
 
   function anmelden(email = '', schritt = 'email') {
@@ -262,6 +184,42 @@ function start(document, fenster) {
     }
   }
 
+  /** Schickt eine Änderung, lädt neu und sagt, dass es geklappt hat. */
+  async function tun(knopf, name, angaben) {
+    knopf.disabled = true;
+    knopf.parentElement.querySelector('.meldung')?.remove();
+    try {
+      await konto.tun(name, angaben);
+      erledigt = 'Gespeichert. ';
+      await laden();
+      seite.querySelector('h1')?.focus({ preventScroll: true });
+    } catch (e) {
+      if (e.code === 'ABGEMELDET') return abmelden();
+      knopf.disabled = false;
+      knopf.after(h('p', { class: 'meldung', role: 'alert' }, fehlertext(e)));
+    } finally {
+      erledigt = '';
+    }
+  }
+  /** Mit `sicher` fragt der erste Klick nach, erst der zweite handelt. */
+  const aktion = (text, name, angaben, sicher) => {
+    let bereit = !sicher;
+    const knopf = h('button', {
+      class: 'klein', type: 'button',
+      onclick: () => {
+        if (bereit) return void tun(knopf, name, angaben);
+        bereit = true;
+        knopf.classList.add('gefahr');
+        knopf.textContent = sicher;
+      },
+    }, text);
+    return knopf;
+  };
+  const formular = (senden, ...inhalt) => h('form', { class: 'formular', novalidate: true, onsubmit: (e) => { e.preventDefault(); senden(e.target.querySelector('[type=submit]'), e.target.elements); } }, inhalt);
+  const feld = (text, eigenschaften) => h('label', null, text, h('input', eigenschaften));
+  const abschicken = (text) => h('button', { class: 'knopf', type: 'submit' }, text);
+  const schalter = (text, an, wechsel) => h('label', { class: 'schalter' }, text, h('input', { type: 'checkbox', checked: an, onchange: wechsel }));
+
   // Bausteine
   const karte = (breite, titel, unter, ...inhalt) => h('section', { class: `karte ${breite}` }, h('h2', null, titel), unter ? h('p', { class: 'unter' }, unter) : null, inhalt);
   const leer = (text) => h('p', { class: 'leer' }, text);
@@ -285,7 +243,8 @@ function start(document, fenster) {
     const fach = (B - links) / n;
     const dick = Math.min(24, Math.max(2, fach - (fach < 8 ? 1 : 3)));
     const blase = h('div', { class: 'blase', hidden: true });
-    const text = (t) => [datum(t.day), ...PLATTFORMEN.filter((p) => t[p]).map((p) => `${NAMEN[p]}: ${t[p]}`), ...(summe(t) ? [] : ['Niemand aktiv'])].join('\n');
+    const neues = (tag) => d.releases.filter((x) => x.day === tag);
+    const text = (t) => [datum(t.day), ...neues(t.day).map((x) => `Veröffentlicht: ${x.title}`), ...PLATTFORMEN.filter((p) => t[p]).map((p) => `${NAMEN[p]}: ${t[p]}`), ...(summe(t) ? [] : ['Niemand aktiv'])].join('\n');
     const linien = [];
     for (let v = 0; v <= oben; v += schritt) linien.push(s('line', { x1: links, x2: B, y1: y(v), y2: y(v) }), s('text', { x: 0, y: y(v) + 4 }, v));
     const alle = Math.ceil(n / (breit ? 6 : 4));
@@ -307,11 +266,12 @@ function start(document, fenster) {
       const weg = () => (blase.hidden = true);
       const vomEnde = n - 1 - i;
       return [teile,
+        neues(t.day).length ? s('line', { class: 'neues', x1: links + i * fach, x2: links + i * fach, y1: 0, y2: H - unten }) : null,
         vomEnde % alle === 0 ? s('text', { x: vomEnde ? x + dick / 2 : B, y: H - 4, 'text-anchor': vomEnde ? 'middle' : 'end' }, vomEnde ? datum(t.day) : 'heute') : null,
         s('rect', { class: 'treffer', x: links + i * fach, y: 0, width: fach, height: H - unten, onpointerenter: zeigenBlase, onpointerdown: zeigenBlase, onpointerleave: weg })];
     });
     return [
-      h('div', { class: 'legende' }, PLATTFORMEN.map((p) => h('span', null, h('i', { class: `f-${p}` }), NAMEN[p]))),
+      h('div', { class: 'legende' }, PLATTFORMEN.map((p) => h('span', null, h('i', { class: `f-${p}` }), NAMEN[p])), d.releases.length ? h('span', null, h('i', { class: 'neues' }), 'Veröffentlichung') : null),
       h('figure', { class: 'diagramm' }, s('svg', { viewBox: `0 0 ${B} ${H}`, role: 'img', 'aria-label': 'Säulen je Tag, Zahlen in der Tabelle darunter' }, linien, saeulen), blase),
       h('details', null, h('summary', null, 'Als Tabelle'), tabelle(['Tag', ...PLATTFORMEN.map((p) => NAMEN[p])], [...d.daily].reverse().filter(summe).map((t) => [datum(t.day), ...PLATTFORMEN.map((p) => zahl(t[p]))]))),
     ];
@@ -341,6 +301,84 @@ function start(document, fenster) {
     return nutzung(d) ? leer(nutzung(d)) : balken(z.map(([name, n]) => ({ name, anteil: w.registered ? n / w.registered : 0, wert: zahl(n) })));
   };
 
+  const zeit = (iso) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const HANDLUNG = {
+    approve: (wer) => `${wer} freigeschaltet`, revoke: (wer) => `Freischaltung zurückgenommen: ${wer}`,
+    budget: (wer, was) => `Budget geändert: ${wer}, ${was}`, budget_reset: (wer, was) => `Budget wieder nach Tarif: ${wer}, ${was}`,
+  };
+
+  function veroeffentlichungen(d) {
+    const paar = (x, name) => (x.after ? `${zahl(x.before[name])}, danach ${zahl(x.after[name])}` : `${zahl(x.before[name])}, danach noch offen`);
+    const heute = berlin(new Date(d.as_of));
+    return karte('', 'Vor und nach einer Veröffentlichung', 'Je 7 Tage. Ein Unterschied kann auch andere Gründe haben.',
+      d.releases.length
+        ? tabelle(['Veröffentlichung', 'Aktive Tester', 'Einträge', 'Fragen', 'Gescheitert', ''], d.releases.map((x) => [
+          [h('b', null, x.title), h('small', null, `${datum(x.day)}, ${x.platforms.map((p) => NAMEN[p]).join(', ')}`)],
+          ...['active', 'entries', 'questions', 'failed'].map((n) => paar(x, n)),
+          aktion('Löschen', 'admin_delete_release', { p_id: x.id }, 'Wirklich löschen?'),
+        ]), 'liste')
+        : leer('In diesem Zeitraum gab es keine.'),
+      h('details', null, h('summary', null, 'Veröffentlichung eintragen'), formular((knopf, f) => {
+        const platforms = PLATTFORMEN.filter((p) => f[p].checked);
+        void tun(knopf, 'admin_add_release', { p_title: f.titel.value.trim(), p_platforms: platforms, ...(f.tag.value && f.tag.value !== heute ? { p_at: `${f.tag.value}T11:00:00Z` } : {}) });
+      },
+      feld('Was ist neu?', { name: 'titel', maxlength: 80, autocomplete: 'off' }), feld('Tag', { name: 'tag', type: 'date', value: heute, max: heute }),
+      PLATTFORMEN.map((p) => h('label', { class: 'schalter' }, NAMEN[p], h('input', { type: 'checkbox', name: p, checked: true }))), abschicken('Eintragen'))));
+  }
+
+  const wartende = (d) => (d.waiting.length
+    ? karte('', `${mehrzahl(d.waiting.length, 'Konto wartet', 'Konten warten')} auf die Freischaltung`, 'Nach dem Freischalten bekommt die Person eine E-Mail.', h('ul', { class: 'liste-schlicht' }, d.waiting.map((w) =>
+      h('li', { class: 'mit-knopf' }, h('div', null, h('b', null, w.email ?? 'Anonym'), h('small', null, w.revoked ? 'Du hast die Freischaltung zurückgenommen' : `Registriert ${vorTagen(w.registered, d.as_of)}`)),
+        aktion('Freischalten', 'admin_set_access', { p_ref: w.ref, p_allow: true })))))
+    : null);
+
+  function verwalten(d) {
+    const konten = mitNamen(d.testers);
+    if (!konten.length) return null;
+    const platz = h('div');
+    const waehlen = (ref) => {
+      const k = konten.find((x) => x.ref === ref);
+      platz.replaceChildren(formular((knopf, f) => {
+        const [usd, credits] = [Number(f.usd.value.replace(',', '.')), Number(f.credits.value)];
+        void tun(knopf, 'admin_set_budget', { p_ref: ref, p_cost: f.usd.value.trim() ? usd : -1, p_credits: f.credits.value.trim() ? credits : -1 });
+      },
+      feld('KI-Budget im Monat, 0 bis 10 Dollar', { name: 'usd', inputmode: 'decimal', value: String(Number(k.cost_limit)).replace('.', ','), autocomplete: 'off' }),
+      feld('Video-Credits im Monat, 0 bis 1000', { name: 'credits', inputmode: 'numeric', value: k.credit_limit, autocomplete: 'off' }), abschicken('Budget speichern')),
+      ...[k.own_budget ? aktion('Zurück zum Tarif', 'admin_set_budget', { p_ref: ref, p_cost: null, p_credits: null }) : null,
+        k.approved ? aktion('Freischaltung zurücknehmen', 'admin_set_access', { p_ref: ref, p_allow: false }, 'Wirklich? Speichern und KI sind dann gesperrt') : null].filter(Boolean));
+    };
+    waehlen(konten[0].ref);
+    return karte('halb', 'Konto verwalten', null, h('label', { class: 'auswahl' }, 'Konto', h('select', { onchange: (e) => waehlen(e.target.value) }, konten.map((k) => h('option', { value: k.ref }, k.consent ? (k.email ?? k.name) : k.name)))), platz);
+  }
+
+  const ART = { question: 'Frage', feedback: 'Feedback', bug: 'Fehler' };
+  const rueckmeldungen = (d) => {
+    const offen = d.feedback.filter((x) => !x.done);
+    const zeile = (x) => h('li', { class: 'mit-knopf' }, h('div', null, h('b', null, `${ART[x.kind]} von ${namenZu(d)(x.ref)}`), h('p', { class: 'nachricht' }, x.message), h('small', null, [zeit(x.at), x.info].filter(Boolean).join(', '))),
+      aktion(x.done ? 'Wieder öffnen' : 'Erledigt', 'admin_feedback_done', { p_id: x.id, p_done: !x.done }));
+    return karte('', offen.length ? `${mehrzahl(offen.length, 'offene Rückmeldung', 'offene Rückmeldungen')}` : 'Keine offenen Rückmeldungen', 'Aus dem Formular in der App. Anhänge stehen nur in der E-Mail an support@smartmemory.app.',
+      offen.length ? h('ul', { class: 'liste-schlicht' }, offen.map(zeile)) : null,
+      offen.length < d.feedback.length ? h('details', null, h('summary', null, 'Erledigte, noch 30 Tage'), h('ul', { class: 'liste-schlicht' }, d.feedback.filter((x) => x.done).map(zeile))) : null);
+  };
+  const umfrage = (d) => {
+    const laufend = d.surveys.find((x) => x.open);
+    return karte('', 'Umfrage in der App', 'Eine Frage an Tester, die zugestimmt haben. Jeder wird höchstens einmal in 30 Tagen gefragt.',
+      d.surveys.map((x) => {
+        const n = x.answers.length;
+        return h('div', { class: 'umfrage' }, h('h3', null, x.question), h('p', { class: 'unter' }, `${x.open ? 'Läuft' : 'Beendet'}, ${mehrzahl(n, 'Antwort', 'Antworten')}${n ? `, im Schnitt ${(x.answers.reduce((s, a) => s + a.score, 0) / n).toLocaleString('de-DE', { maximumFractionDigits: 1 })} von 5` : ''}${x.skipped ? `, ${x.skipped} übersprungen` : ''}`),
+          n ? h('ul', { class: 'liste-schlicht' }, x.answers.map((a) => h('li', null, h('b', null, `${namenZu(d)(a.ref)}: ${a.score} von 5`), a.comment ? h('p', { class: 'nachricht' }, a.comment) : null))) : null,
+          x.open ? aktion('Umfrage beenden', 'admin_set_survey', { p_question: null }, 'Wirklich beenden?') : null);
+      }),
+      h('details', null, h('summary', null, 'Neue Frage stellen'), formular((knopf, f) => void tun(knopf, 'admin_set_survey', { p_question: f.frage.value.trim(), p_question_en: f.englisch.value.trim() }),
+        h('p', { class: 'unter' }, `Geantwortet wird mit 1 (gar nicht) bis 5 (sehr) und freiem Text.${laufend ? ' Die laufende Umfrage endet damit.' : ''}`),
+        feld('Frage', { name: 'frage', maxlength: 200, autocomplete: 'off', placeholder: 'Wie gut findest du Einträge wieder?' }), feld('Auf Englisch (freiwillig)', { name: 'englisch', maxlength: 200, autocomplete: 'off' }), abschicken('Frage stellen'))));
+  };
+  const testflight = (d) => {
+    const t = d.testflight?.[d.days];
+    return karte('halb', 'iPhone-App laut TestFlight', t ? `Letzte ${d.days} Tage, alle Tester zusammen, geholt ${vorTagen(d.testflight.fetched, d.as_of)}` : null,
+      t ? tabelle(['Sitzungen', 'Abstürze', 'Rückmeldungen'], [[zahl(t.sessions), zahl(t.crashes), zahl(t.feedback)]]) : leer('Noch nicht eingerichtet: Dafür fehlt ein Schlüssel aus App Store Connect.'));
+  };
+
   const ANSICHTEN = {
     ueberblick(d) {
       const k = d.kpi;
@@ -356,24 +394,33 @@ function start(document, fenster) {
         kennzahl('KI-Kosten im Monat', geld(d.costs.month), null, `Alle Konten, Prognose ${geld(prognose(d))}`),
         aktivitaet(d),
         karte('schmal', 'Benutzte Funktionen', `Wie viele Tester sie benutzt haben, ${zustimmung(d)}`, funktionen(d, false)),
-        karte('', 'Weg neuer Konten', 'Wie weit Tester kommen', weg(d)),
+        veroeffentlichungen(d),
+        karte('halb', 'Weg neuer Konten', 'Wie weit Tester kommen', weg(d)),
+        karte('halb', 'Wiederkehr nach Startwoche', `So viele waren in Woche 0 bis 8 nach dem Start da, ${zustimmung(d)}`, d.cohorts.length
+          ? tabelle(['Start', 'Konten', ...Array.from({ length: 9 }, (_, i) => String(i))], d.cohorts.map((c) => [datum(c.week), zahl(c.size), ...c.active.map((n) => (n === null ? '' : zahl(n)))]))
+          : leer('Gezählt wird ab der Zustimmung eines Testers.')),
       ];
     },
     tester(d) {
       const heute = berlin(new Date(d.as_of));
       const letzte = Array.from({ length: 14 }, (_, i) => tagDavor(heute, 13 - i));
       return [
+        wartende(d),
         karte('', mehrzahl(d.accounts.total, 'Konto', 'Konten'), 'Aktivität der letzten 14 Tage, Budget im laufenden Monat', d.testers.length ? tabelle(['Konto', 'Aktiv', 'Einträge', 'Fragen', 'KI-Budget', 'Video-Credits', 'Speicher', 'Zuletzt'], mitNamen(d.testers).map((t) => {
           return [
-            [h('b', null, t.consent ? (t.email ?? t.name) : t.name), h('small', null, t.consent ? t.platforms.map((p) => NAMEN[p]).join(', ') || 'Plattform noch unbekannt' : t.approved ? 'Keine Zustimmung zur Auswertung' : 'Wartet auf die Freischaltung')],
+            [h('b', null, t.consent ? (t.email ?? t.name) : t.name), h('small', null, t.consent ? staende(t.versions, d.newest).join(', ') || t.platforms.map((p) => NAMEN[p]).join(', ') || 'Plattform noch unbekannt' : t.approved ? 'Keine Zustimmung zur Auswertung' : 'Wartet auf die Freischaltung')],
             t.consent ? h('div', { class: 'tage', role: 'img', 'aria-label': `An ${t.days.length} von 14 Tagen aktiv` }, letzte.map((x) => h('i', { class: t.days.includes(x) ? 'an' : null, title: datum(x) }))) : '–',
             t.consent ? zahl(t.entries) : '–', t.consent ? zahl(t.questions) : '–',
             `${prozent(t.cost, t.cost_limit)} % von ${geld(t.cost_limit)}`.replaceAll(' ', '\u00a0'), `${zahl(t.credits)} von ${zahl(t.credit_limit)}`, groesse(t.storage).replace(' ', '\u00a0'),
             t.consent && t.last ? vorTagen(t.last, d.as_of) : '–',
           ];
         }), 'liste') : leer('Noch keine Tester.')),
-        karte('', 'Weg neuer Konten', 'Wie weit Tester kommen', weg(d)),
-        karte('', 'Ansicht', null, h('label', { class: 'schalter' }, 'Mein eigenes Konto mitzählen', h('input', { type: 'checkbox', checked: mitMir, onchange: (e) => { mitMir = e.target.checked; void laden(); } }))),
+        verwalten(d),
+        karte('halb', 'Protokoll', 'Was du geändert hast, zwölf Monate lang', d.log.length ? h('ul', { class: 'liste-schlicht' }, d.log.map((l) => h('li', null, h('b', null, HANDLUNG[l.action](namenZu(d)(l.ref), l.detail?.replace('.', ','))), h('small', null, zeit(l.at))))) : leer('Noch keine Änderungen.')),
+        karte('', 'Einstellungen', d.reports.last ? `Letzte E-Mail am ${zeit(d.reports.last)}` : 'E-Mails gehen an contact@smartmemory.app',
+          schalter('Wochenbericht, montags um 7 Uhr', d.reports.weekly, (e) => void tun(e.target, 'admin_set_reports', { p_weekly: e.target.checked, p_alerts: d.reports.alerts })),
+          schalter('Warnung bei Fehlern und knappem Budget', d.reports.alerts, (e) => void tun(e.target, 'admin_set_reports', { p_weekly: d.reports.weekly, p_alerts: e.target.checked })),
+          schalter('Mein eigenes Konto mitzählen', mitMir, (e) => { mitMir = e.target.checked; void laden(); })),
       ];
     },
     funktionen(d) {
@@ -391,6 +438,8 @@ function start(document, fenster) {
       const versionen = d.versions.map((v) => [NAMEN[v.platform], v.version, zahl(v.users), datum(v.last)]);
       const k = d.kpi;
       return [
+        rueckmeldungen(d),
+        umfrage(d),
         karte('', f.length ? 'Einträge mit Problemen' : 'Alle Einträge wurden aufbereitet', 'Alle Konten, nach Grund', f.length ? tabelle(['Grund', 'Einträge', 'Konten'], f.map((x) => [x.name, zahl(x.count), zahl(x.users)])) : null),
         karte('halb', 'Fehler in der App', zustimmung(d), app.length ? balken(app.map((x) => ({ name: x.name, anteil: x.count / Math.max(...app.map((y) => y.count)), wert: zahl(x.count) }))) : leer('Keine gemeldet.')),
         karte('halb', 'Qualität der KI', null, nutzung(d) ? leer(nutzung(d)) : balken([
@@ -398,7 +447,8 @@ function start(document, fenster) {
           { name: 'Tags entfernt', anteil: k.tags_removed / Math.max(1, k.tags_removed, k.tags_added), wert: zahl(k.tags_removed) },
           { name: 'Tags ergänzt', anteil: k.tags_added / Math.max(1, k.tags_removed, k.tags_added), wert: zahl(k.tags_added) },
         ])),
-        karte('', 'Benutzte Versionen', zustimmung(d), versionen.length ? tabelle(['Plattform', 'Version', 'Tester', 'Zuletzt'], versionen) : leer('Noch nichts gezählt.')),
+        testflight(d),
+        karte('halb', 'Benutzte Versionen', zustimmung(d), versionen.length ? tabelle(['Plattform', 'Version', 'Tester', 'Zuletzt'], versionen) : leer('Noch nichts gezählt.')),
       ];
     },
     kosten(d) {
@@ -432,7 +482,7 @@ function start(document, fenster) {
       h('main', null,
         h('header', { class: 'kopf' },
           h('div', null, h('h1', { tabindex: -1 }, BEREICHE[hier]),
-            h('p', { class: 'stand', role: 'status' }, problem ? 'Aktualisieren hat nicht geklappt. ' : '', `Stand ${uhr} Uhr`, h('button', { type: 'button', onclick: () => void laden() }, 'Aktualisieren'))),
+            h('p', { class: 'stand', role: 'status' }, problem ? 'Aktualisieren hat nicht geklappt. ' : erledigt, `Stand ${uhr} Uhr`, h('button', { type: 'button', onclick: () => void laden() }, 'Aktualisieren'))),
           h('div', { class: 'wahl', role: 'group', 'aria-label': 'Zeitraum' }, [7, 30, 90].map((n) => h('button', { type: 'button', 'aria-pressed': n === tage, onclick: () => { tage = n; void laden(); } }, `${n} Tage`)))),
         h('div', { class: 'raster' }, ANSICHTEN[hier](daten)),
         h('p', { class: 'nur-schmal' }, h('button', { class: 'schlicht', type: 'button', onclick: abmelden }, 'Abmelden'))),
@@ -456,5 +506,5 @@ function start(document, fenster) {
   else anmelden();
 }
 
-if (typeof module !== 'undefined') module.exports = { funde, fehler, zugang, vorTagen, vergleich, start };
+if (typeof module !== 'undefined') module.exports = { zugang, start };
 else start(document, window);

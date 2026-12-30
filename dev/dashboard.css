@@ -92,10 +92,26 @@ details { margin-top: 12px; } summary { color: var(--petrol); font-size: .9375re
 table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9375rem; }
 th { text-align: left; font-weight: 400; font-size: .8125rem; color: var(--text-2); padding: 8px 12px 8px 0; }
 td { border-top: 1px solid var(--linie); padding: 12px 12px 12px 0; vertical-align: middle; font-variant-numeric: tabular-nums; }
+td, th { overflow-wrap: normal; hyphens: manual; } td:first-child { overflow-wrap: anywhere; }
 td b { font-weight: 600; overflow-wrap: anywhere; } td small { display: block; margin-top: 1px; font-size: .8125rem; color: var(--text-2); }
 .tage { display: flex; gap: 3px; } .tage i { width: 10px; height: 20px; border-radius: 3px; background: var(--fuellung); } .tage .an { background: var(--ios); }
 .schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .schalter input { width: 22px; height: 22px; accent-color: var(--petrol); }
+
+/* Verwalten (Teil 90) */
+h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.klein { min-height: 44px; padding: 8px 14px; margin: 4px 8px 4px 0; border-radius: 10px; background: var(--fuellung); color: var(--petrol); font-size: .9375rem; font-weight: 600; text-align: center; }
+.klein.gefahr { background: var(--fehler); color: var(--karte); } .klein:disabled { opacity: .55; cursor: progress; }
+.formular { display: grid; gap: 12px; max-width: 28rem; margin: 12px 0; }
+.formular label:not(.schalter), .auswahl { display: grid; gap: 6px; font-size: .9375rem; color: var(--text-2); }
+.formular input:not([type="checkbox"]), .auswahl select { font: inherit; font-size: 1.0625rem; color: var(--text); width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--text-2); border-radius: 10px; background: var(--karte); }
+.auswahl { max-width: 28rem; margin-top: 12px; }
+.liste-schlicht { margin-top: 8px; } .liste-schlicht li { padding: 10px 0; border-top: 1px solid var(--linie); } .liste-schlicht li:first-child { border: 0; }
+.liste-schlicht b { font-weight: 600; } .liste-schlicht small { display: block; margin-top: 2px; font-size: .8125rem; color: var(--text-2); }
+.mit-knopf { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; } .mit-knopf > div { flex: 1 1 14rem; min-width: 0; }
+.nachricht { margin: 4px 0; white-space: pre-wrap; hyphens: none; }
+.umfrage { margin-top: 16px; }
+.diagramm .neues { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; } .legende .neues { width: 0; height: 12px; border-radius: 0; border-left: 2px dashed var(--text); vertical-align: -2px; }
 
 @media (max-width: 1100px) { .viertel { grid-column: span 6; } }
 @media (max-width: 899px) {
