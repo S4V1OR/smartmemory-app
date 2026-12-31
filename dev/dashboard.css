@@ -1,0 +1,137 @@
+/* Dashboard (Teil 89): Farben aus DESIGN.md, Aufbau nach Apples Gestaltungsregeln (Tab-Leiste schmal, Seitenleiste ab 900 px). */
+:root {
+  color-scheme: light dark;
+  --grund: #F2F4F5; --karte: #FFFFFF; --fuellung: #E4E9EB; --text: #0F1A1D; --text-2: #4E6168; --linie: #DCE3E5;
+  --petrol: #0B5D6B; --auf-petrol: #FFFFFF; --fehler: #B3261E; --gewaehlt: #FFFFFF; --glas: rgb(242 244 245 / .9);
+  --ios: #008BA3; --android: #C7703F; --web: #6A4CE2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #0A1012; --karte: #1C272B; --fuellung: #253237; --text: #E6F0F2; --text-2: #9FB3B9; --linie: #2E3E44;
+    --petrol: #4FC3D4; --auf-petrol: #031C21; --fehler: #FF8A80; --gewaehlt: #3B4C52; --glas: rgb(10 16 18 / .9);
+    --ios: #1F9DB0; --android: #DB7B3F; --web: #9B7BEA;
+  }
+}
+@media (prefers-contrast: more) { :root { --text-2: var(--text); --linie: var(--text-2); } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 400 1.0625rem/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, p, ul, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--petrol); outline-offset: 2px; border-radius: 8px; }
+[hidden] { display: none !important; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Anmeldung und Meldungen */
+.mitte { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px 16px; text-align: center; }
+.anmelden { width: min(100%, 25rem); display: grid; gap: 14px; text-align: left; }
+.anmelden img { width: 56px; height: auto; justify-self: center; }
+.anmelden h1 { text-align: center; }
+.anmelden label { font-size: .9375rem; color: var(--text-2); }
+.anmelden input { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--linie); border-radius: 10px; background: var(--karte); margin-top: 6px; }
+.anmelden .code { font-size: 1.5rem; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+.knopf { min-height: 50px; padding: 0 20px; border-radius: 10px; background: var(--petrol); color: var(--auf-petrol); font-weight: 600; }
+.knopf:disabled { opacity: .55; cursor: progress; }
+.schlicht { min-height: 44px; color: var(--petrol); padding: 0 4px; }
+.meldung { color: var(--fehler); font-size: .9375rem; }
+.hinweis { color: var(--text-2); font-size: .9375rem; }
+
+/* Rahmen */
+.rahmen { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; }
+.leiste { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; border-right: 1px solid var(--linie); overflow-y: auto; }
+.leiste .marke { font-weight: 600; padding: 2px 12px 18px; }
+.leiste .unten { margin-top: auto; }
+.reiter { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 10px; color: inherit; text-decoration: none; }
+.reiter svg { width: 22px; height: 22px; flex: none; }
+.reiter[aria-current] { background: var(--fuellung); color: var(--petrol); font-weight: 600; }
+main { hyphens: auto; overflow-wrap: anywhere; width: 100%; max-width: 1240px; padding: 0 32px 48px; }
+.kopf { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; justify-content: space-between; margin: 0 -32px; padding: 20px 32px 12px; background: var(--glas); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+h1 { font-size: 2.125rem; line-height: 1.2; letter-spacing: -.02em; font-weight: 700; overflow-wrap: anywhere; }
+.stand { font-size: .8125rem; color: var(--text-2); margin-top: 2px; }
+.stand button { color: var(--petrol); padding: 14px 6px; margin: -14px 0; }
+.wahl { display: flex; background: var(--fuellung); border-radius: 10px; padding: 2px; }
+.wahl button { min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: .9375rem; font-weight: 500; }
+.wahl [aria-pressed="true"] { background: var(--gewaehlt); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+.tabs { display: none; }
+
+/* Karten */
+.raster { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 8px; align-items: start; }
+.karte { grid-column: span 12; min-width: 0; background: var(--karte); border-radius: 16px; padding: 18px 20px; }
+.breit { grid-column: span 7; } .schmal { grid-column: span 5; } .halb { grid-column: span 6; } .viertel { grid-column: span 3; }
+h2 { font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.unter { font-size: .9375rem; color: var(--text-2); margin-top: 3px; }
+.leer { color: var(--text-2); margin-top: 12px; }
+.zahl { font-size: 2.125rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; margin-top: 8px; }
+.zahl small { font-size: 1.0625rem; font-weight: 400; letter-spacing: 0; color: var(--text-2); }
+.dazu { font-size: .8125rem; color: var(--text-2); margin-top: 4px; }
+
+.funde li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linie); }
+.funde li:first-child { border: 0; padding-top: 14px; } .funde li:last-child { padding-bottom: 0; }
+.funde svg { width: 24px; height: 24px; color: var(--petrol); } .funde .ernst svg { color: var(--fehler); }
+.funde b { font-weight: 600; } .funde span { display: block; margin-top: 2px; font-size: .9375rem; color: var(--text-2); }
+.funde a { color: var(--petrol); font-size: .9375rem; text-decoration: none; white-space: nowrap; padding: 13px 4px; }
+
+/* Balken und Diagramm */
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: .8125rem; color: var(--text-2); }
+.legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.f-ios { background: var(--ios); fill: var(--ios); } .f-android { background: var(--android); fill: var(--android); } .f-web { background: var(--web); fill: var(--web); }
+.diagramm { position: relative; margin-top: 12px; }
+.diagramm svg { display: block; width: 100%; height: auto; overflow: visible; }
+.diagramm text { fill: var(--text-2); font-size: 12px; } .diagramm line { stroke: var(--linie); }
+.diagramm .treffer { fill: transparent; } .diagramm .treffer:hover, .diagramm .treffer:focus { fill: var(--text); fill-opacity: .06; outline: none; }
+.blase { position: absolute; z-index: 2; pointer-events: none; padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--grund); font-size: .8125rem; white-space: pre; transform: translate(-50%, -100%); }
+.balken { display: grid; gap: 11px; margin-top: 14px; }
+.balken li { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(24px, 1fr) minmax(0, auto); gap: 12px; align-items: center; font-size: .9375rem; }
+.balken .wert { text-align: right; min-width: 3.5rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.spur { display: block; width: 100%; height: 14px; } .spur rect { fill: var(--ios); }
+details { margin-top: 12px; } summary { color: var(--petrol); font-size: .9375rem; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+
+/* Tabellen */
+.rollen { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9375rem; }
+th { text-align: left; font-weight: 400; font-size: .8125rem; color: var(--text-2); padding: 8px 12px 8px 0; }
+td { border-top: 1px solid var(--linie); padding: 12px 12px 12px 0; vertical-align: middle; font-variant-numeric: tabular-nums; }
+td, th { overflow-wrap: normal; hyphens: manual; } td:first-child { overflow-wrap: anywhere; }
+td b { font-weight: 600; overflow-wrap: anywhere; } td small { display: block; margin-top: 1px; font-size: .8125rem; color: var(--text-2); }
+.tage { display: flex; gap: 3px; } .tage i { width: 10px; height: 20px; border-radius: 3px; background: var(--fuellung); } .tage .an { background: var(--ios); }
+.schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.schalter input { width: 22px; height: 22px; accent-color: var(--petrol); }
+
+/* Verwalten (Teil 90) */
+h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.klein { min-height: 44px; padding: 8px 14px; margin: 4px 8px 4px 0; border-radius: 10px; background: var(--fuellung); color: var(--petrol); font-size: .9375rem; font-weight: 600; text-align: center; }
+.klein.gefahr { background: var(--fehler); color: var(--karte); } .klein:disabled { opacity: .55; cursor: progress; }
+.formular { display: grid; gap: 12px; max-width: 28rem; margin: 12px 0; }
+.formular label:not(.schalter), .auswahl { display: grid; gap: 6px; font-size: .9375rem; color: var(--text-2); }
+.formular input:not([type="checkbox"]), .auswahl select { font: inherit; font-size: 1.0625rem; color: var(--text); width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--text-2); border-radius: 10px; background: var(--karte); }
+.auswahl { max-width: 28rem; margin-top: 12px; }
+.liste-schlicht { margin-top: 8px; } .liste-schlicht li { padding: 10px 0; border-top: 1px solid var(--linie); } .liste-schlicht li:first-child { border: 0; }
+.liste-schlicht b { font-weight: 600; } .liste-schlicht small { display: block; margin-top: 2px; font-size: .8125rem; color: var(--text-2); }
+.mit-knopf { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; } .mit-knopf > div { flex: 1 1 14rem; min-width: 0; }
+.nachricht { margin: 4px 0; white-space: pre-wrap; hyphens: none; }
+.umfrage { margin-top: 16px; }
+.diagramm .neues { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; } .legende .neues { width: 0; height: 12px; border-radius: 0; border-left: 2px dashed var(--text); vertical-align: -2px; }
+
+@media (max-width: 1100px) { .viertel { grid-column: span 6; } }
+@media (max-width: 899px) {
+  .rahmen { display: block; } .leiste { display: none; }
+  main { padding: 0 16px calc(104px + env(safe-area-inset-bottom)); }
+  .kopf { margin: 0 -16px; padding: max(14px, env(safe-area-inset-top)) 16px 10px; }
+  .wahl { width: 100%; } .wahl button { flex: 1; padding: 0 6px; }
+  .raster { gap: 12px; } .karte { padding: 16px; } .breit, .schmal, .halb { grid-column: span 12; }
+  .zahl { font-size: 1.75rem; }
+  .funde li { grid-template-columns: 28px minmax(0, 1fr); } .funde a { grid-column: 2; justify-self: start; padding: 13px 0; }
+  .tabs { display: flex; position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: min(94%, 420px); padding: 4px; border: .5px solid var(--linie); border-radius: 28px; background: var(--glas); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+  .tabs .reiter { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; border-radius: 24px; font-size: min(.6875rem, 13px); font-weight: 500; color: var(--text-2); }
+  .tabs .reiter[aria-current] { color: var(--petrol); }
+  .liste thead { display: none; } .liste tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 0; border-top: 1px solid var(--linie); } .liste tbody tr:first-child { border: 0; }
+  .liste td { border: 0; padding: 0; } .liste td:first-child { grid-column: 1 / -1; } .liste td::before { content: attr(data-titel); color: var(--text-2); font-size: .8125rem; display: block; } .liste td:first-child::before { content: none; }
+}
+@media (max-width: 360px) { .viertel { grid-column: span 12; } }
+@media (prefers-reduced-transparency: reduce) { .kopf, .tabs { background: var(--grund); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .tage .an, .legende i, .diagramm rect, .spur rect { forced-color-adjust: none; } }
+.nur-schmal { display: none; text-align: center; margin-top: 16px; }
+@media (max-width: 899px) { .nur-schmal { display: block; } }
+h1:focus { outline: none; }
+.leiste button.reiter { text-align: left; font: inherit; }
